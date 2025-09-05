@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Viewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            background-color: #f3f4f6;
+            color: #1f2937;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header Styles */
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: #111827;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: #4b5563;
+        }
+
+        /* File Input Styles */
+        .file-input-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.1);
+            padding: 16px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .file-input {
+            font-size: 1rem;
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            flex: 1;
+        }
+
+        /* Toolbar Styles */
+        .toolbar {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.1);
+            padding: 16px;
+            margin-bottom: 24px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .toolbar.hidden {
+            opacity: 0;
+            transform: translateY(-10px);
+            pointer-events: none;
+        }
+
+        .document-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .document-name {
+            font-weight: 500;
+            color: #374151;
+            font-size: 1.1rem;
+        }
+
+        .pdf-badge {
+            background-color: #dbeafe;
+            color: #1d4ed8;
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .toolbar-controls {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: #4b5563;
+            transition: all 0.2s;
+        }
+
+        .icon-btn:hover {
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+
+        .icon-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .download-btn {
+            background-color: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .download-btn:hover {
+            background-color: #2563eb;
+        }
+
+        .download-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* Copy Code Button */
+        .copy-code-btn {
+            background-color: #10b981;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .copy-code-btn:hover {
+            background-color: #059669;
+        }
+
+        .copy-code-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* PDF Container */
+        .pdf-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            height: calc(100vh - 220px);
+            position: relative;
+        }
+
+        @media (max-width: 768px) {
+            .pdf-container {
+                height: calc(100vh - 180px);
+            }
+        }
+
+        .pdf-container embed,
+        .pdf-container iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* Floating Mobile Controls */
+        .mobile-controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 12px;
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .mobile-controls {
+                display: flex;
+            }
+        }
+
+        .mobile-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #3b82f6;
+            color: white;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border: none;
+            cursor: pointer;
+        }
+
+        .mobile-btn.toggle-btn {
+            background: #4b5563;
+        }
+
+        .mobile-btn svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .loading-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .loading-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            text-align: center;
+            width: 260px;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(59, 130, 246, 0.2);
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #4b5563;
+            font-size: 1.1rem;
+        }
+
+        /* Demo content */
+        .demo-notice {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 20px 0;
+            text-align: center;
+            color: #92400e;
+        }
+
+        /* Toolbar responsive stacking */
+        @media (max-width: 768px) {
+            .toolbar {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .document-info {
+                flex-direction: column;
+                align-items: flex-start;
+                width: 100%;
+            }
+
+            .document-name {
+                font-size: 1rem;
+                word-break: break-word;
+            }
+
+            .toolbar-controls {
+                width: 100%;
+                justify-content: space-between;
+                flex-wrap: wrap;
+            }
+
+            .download-btn, .copy-code-btn {
+                flex: 1 1 auto;
+                width: 100%;
+                justify-content: center;
+                padding: 10px;
+            }
+
+            .icon-btn {
+                width: 36px;
+                height: 36px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .subtitle {
+                font-size: 1rem;
+            }
+
+            .download-btn span, .copy-code-btn span {
+                font-size: 0.9rem;
+            }
+
+            .loading-content {
+                width: 90%;
+            }
+
+            .pdf-container {
+                height: calc(100vh - 200px);
+            }
+
+            .mobile-btn {
+                width: 44px;
+                height: 44px;
+            }
+
+            .mobile-btn svg {
+                width: 18px;
+                height: 18px;
+            }
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #10b981;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <h1>
+                PDF Viewer By 
+                <a href="http://WEb-pro-swasti-1.github.io/Portfolio-5/" target="_blank" style="text-decoration: none; color: inherit;">
+                    @Web-Pro-Swasti
+                </a>
+            </h1>
+            <p class="subtitle">View and download your documents</p>
+        </header>
+
+        <!-- File Input -->
+        <div class="file-input-container">
+            <input type="file" id="pdfInput" class="file-input" accept="application/pdf">
+        </div>
+
+        <!-- PDF Controls -->
+        <div class="toolbar">
+            <div class="document-info">
+                <span class="document-name" id="documentName">No PDF selected</span>
+                <span class="pdf-badge">PDF</span>
+            </div>
+            <div class="toolbar-controls">
+                <button id="downloadBtn" class="download-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    <span>Download</span>
+                </button>
+                <button id="copyCodeBtn" class="copy-code-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6a2 2 0 002-2V7m-6-3v3m-4 0h8" />
+                    </svg>
+                    <span>Copy Code</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- PDF Viewer -->
+        <div class="pdf-container">
+            <embed id="pdfViewer" type="application/pdf">
+        </div>
+
+        <!-- Loading overlay -->
+        <div id="loading" class="loading-overlay">
+            <div class="loading-content">
+                <div class="spinner"></div>
+                <p class="loading-text">Loading PDF...</p>
+            </div>
+        </div>
+
+        <!-- Toast notification -->
+        <div id="toast" class="toast">Code copied to clipboard!</div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Elements
+            const pdfInput = document.getElementById('pdfInput');
+            const pdfViewer = document.getElementById('pdfViewer');
+            const documentName = document.getElementById('documentName');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const copyCodeBtn = document.getElementById('copyCodeBtn');
+            const toolbar = document.querySelector('.toolbar');
+            const loading = document.getElementById('loading');
+            const toast = document.getElementById('toast');
+
+            let pdfUrl = '';
+            let pdfFileName = '';
+
+            // Show toast notification
+            function showToast(message) {
+                toast.textContent = message;
+                toast.classList.add('show');
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 3000);
+            }
+
+            // Original code template
+            const originalCode = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Viewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            background-color: #f3f4f6;
+            color: #1f2937;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header Styles */
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: #111827;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: #4b5563;
+        }
+
+        /* Toolbar Styles */
+        .toolbar {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.1);
+            padding: 16px;
+            margin-bottom: 24px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .toolbar.hidden {
+            opacity: 0;
+            transform: translateY(-10px);
+            pointer-events: none;
+        }
+
+        .document-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .document-name {
+            font-weight: 500;
+            color: #374151;
+            font-size: 1.1rem;
+        }
+
+        .pdf-badge {
+            background-color: #dbeafe;
+            color: #1d4ed8;
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .toolbar-controls {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: #4b5563;
+            transition: all 0.2s;
+        }
+
+        .icon-btn:hover {
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+
+        .icon-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .download-btn {
+            background-color: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .download-btn:hover {
+            background-color: #2563eb;
+        }
+
+        .download-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* PDF Container */
+        .pdf-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            height: calc(100vh - 220px);
+            position: relative;
+        }
+
+        @media (max-width: 768px) {
+            .pdf-container {
+                height: calc(100vh - 180px);
+            }
+        }
+
+        .pdf-container embed,
+        .pdf-container iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* Floating Mobile Controls */
+        .mobile-controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 12px;
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .mobile-controls {
+                display: flex;
+            }
+        }
+
+        .mobile-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #3b82f6;
+            color: white;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border: none;
+            cursor: pointer;
+        }
+
+        .mobile-btn.toggle-btn {
+            background: #4b5563;
+        }
+
+        .mobile-btn svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .loading-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .loading-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            text-align: center;
+            width: 260px;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(59, 130, 246, 0.2);
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #4b5563;
+            font-size: 1.1rem;
+        }
+
+        /* Demo content */
+        .demo-notice {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 20px 0;
+            text-align: center;
+            color: #92400e;
+        }
+
+         /* Toolbar responsive stacking */
+        @media (max-width: 768px) {
+            .toolbar {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .document-info {
+                flex-direction: column;
+                align-items: flex-start;
+                width: 100%;
+            }
+
+            .document-name {
+                font-size: 1rem;
+                word-break: break-word;
+            }
+
+            .toolbar-controls {
+                width: 100%;
+                justify-content: space-between;
+                flex-wrap: wrap;
+            }
+
+            .download-btn {
+                flex: 1 1 auto;
+                width: 100%;
+                justify-content: center;
+                padding: 10px;
+            }
+
+            .icon-btn {
+                width: 36px;
+                height: 36px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .subtitle {
+                font-size: 1rem;
+            }
+
+            .download-btn span {
+                font-size: 0.9rem;
+            }
+
+            .loading-content {
+                width: 90%;
+            }
+
+            .pdf-container {
+                height: calc(100vh - 200px);
+            }
+
+            .mobile-btn {
+                width: 44px;
+                height: 44px;
+            }
+
+            .mobile-btn svg {
+                width: 18px;
+                height: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <h1>
+                PDF Viewer By 
+                <a href="http://WEb-pro-swasti-1.github.io/Portfolio-5/" target="_blank" style="text-decoration: none; color: inherit;">
+                    @Web-Pro-Swasti
+                </a>
+            </h1>
+            <p class="subtitle">View and download your documents</p>
+        </header>
+
+        <!-- PDF Controls -->
+        <div class="toolbar">
+            <div class="document-info">
+                <span class="document-name">{PDF_NAME}</span>
+                <span class="pdf-badge">PDF</span>
+            </div>
+            <div class="toolbar-controls">
+                <button id="downloadBtn" class="download-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    <span>Download</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- PDF Viewer -->
+        <div class="pdf-container">
+            <!-- PDF display using browser's built-in viewer -->
+            <embed id="pdfViewer" type="application/pdf" src="{PDF_NAME}">
+        </div>
+
+        <!-- Loading overlay -->
+        <div id="loading" class="loading-overlay">
+            <div class="loading-content">
+                <div class="spinner"></div>
+                <p class="loading-text">Loading PDF...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Elements
+            const pdfViewer = document.getElementById('pdfViewer');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const mobileDownload = document.getElementById('mobileDownload');
+            const zoomInBtn = document.getElementById('zoomIn');
+            const zoomOutBtn = document.getElementById('zoomOut');
+            const toggleToolbar = document.getElementById('toggleToolbar');
+            const toolbar = document.querySelector('.toolbar');
+            const loading = document.getElementById('loading');
+            
+            // This would be your actual PDF URL in a real implementation
+            const pdfUrl = '{PDF_NAME}'; // Placeholder for demo
+            
+            // Load PDF
+            function loadPdf() {
+                // Show loading overlay
+                loading.classList.add('active');
+                
+                // Simulate loading a PDF
+                setTimeout(() => {
+                    // In a real implementation, you would set:
+                    pdfViewer.src = '{PDF_NAME}';
+                    
+                    // Hide loading overlay after delay
+                    loading.classList.remove('active');
+                }, 1500);
+            }
+            
+            // Download PDF
+            function downloadPdf() {
+                // Show loading overlay
+                loading.classList.add('active');
+                
+                // Simulate download
+                setTimeout(() => {
+                    // In a real implementation, you would create a download link:
+                    
+                    const link = document.createElement('a');
+                    link.href = pdfUrl;
+                    link.download = '{PDF_NAME}';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    
+                    // Hide loading overlay
+                    loading.classList.remove('active');
+                    
+                    // Show success message
+                    alert('PDF download started!');
+                }, 1000);
+            }
+            
+            // Toggle toolbar visibility
+            function toggleToolbarVisibility() {
+                toolbar.classList.toggle('hidden');
+            }
+            
+            // Event listeners
+            downloadBtn.addEventListener('click', downloadPdf);
+            mobileDownload.addEventListener('click', downloadPdf);
+            zoomInBtn.addEventListener('click', () => alert('Zoom In clicked - functionality would be implemented with a PDF library'));
+            zoomOutBtn.addEventListener('click', () => alert('Zoom Out clicked - functionality would be implemented with a PDF library'));
+            toggleToolbar.addEventListener('click', toggleToolbarVisibility);
+            
+            // Initial load
+            loadPdf();
+            
+            // Hide toolbar on scroll (for mobile)
+            let lastScrollTop = 0;
+            window.addEventListener('scroll', function() {
+                if (window.innerWidth < 768) {
+                    const st = window.pageYOffset || document.documentElement.scrollTop;
+                    if (st > lastScrollTop) {
+                        // Scrolling down
+                        toolbar.classList.add('hidden');
+                    } else {
+                        // Scrolling up
+                        toolbar.classList.remove('hidden');
+                    }
+                    lastScrollTop = st <= 0 ? 0 : st;
+                }
+            });
+        });
+    <\/script>
+<\/body>
+<\/html>`;
+
+            // Handle PDF upload
+            pdfInput.addEventListener('change', function(event) {
+                const file = event.target.files[0];
+                if (file && file.type === 'application/pdf') {
+                    pdfFileName = file.name;
+                    pdfUrl = URL.createObjectURL(file);
+                    
+                    // Update document name and PDF viewer
+                    documentName.textContent = pdfFileName;
+                    pdfViewer.src = pdfUrl;
+                    
+                    // Show loading overlay
+                    loading.classList.add('active');
+                    setTimeout(() => {
+                        loading.classList.remove('active');
+                    }, 1500);
+                } else {
+                    alert('Please select a valid PDF file');
+                }
+            });
+
+            // Download PDF
+            function downloadPdf() {
+                if (!pdfUrl) {
+                    alert('No PDF selected');
+                    return;
+                }
+                loading.classList.add('active');
+                setTimeout(() => {
+                    const link = document.createElement('a');
+                    link.href = pdfUrl;
+                    link.download = pdfFileName;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    loading.classList.remove('active');
+                    showToast('PDF download started!');
+                }, 1000);
+            }
+
+            // Copy modified code
+            copyCodeBtn.addEventListener('click', function() {
+                if (!pdfFileName) {
+                    alert('Please select a PDF file first');
+                    return;
+                }
+                
+                const modifiedCode = originalCode.replace(/{PDF_NAME}/g, pdfFileName);
+                
+                // Create a temporary textarea to copy from
+                const textArea = document.createElement('textarea');
+                textArea.value = modifiedCode;
+                textArea.style.position = 'fixed';
+                textArea.style.top = 0;
+                textArea.style.left = 0;
+                textArea.style.width = '2em';
+                textArea.style.height = '2em';
+                textArea.style.padding = 0;
+                textArea.style.border = 'none';
+                textArea.style.outline = 'none';
+                textArea.style.boxShadow = 'none';
+                textArea.style.background = 'transparent';
+                document.body.appendChild(textArea);
+                textArea.select();
+                
+                try {
+                    const successful = document.execCommand('copy');
+                    if (successful) {
+                        showToast('Code copied to clipboard!');
+                    } else {
+                        throw new Error('Unable to copy');
+                    }
+                } catch (err) {
+                    console.error('Failed to copy code: ', err);
+                    alert('Failed to copy code. Please try again.');
+                } finally {
+                    document.body.removeChild(textArea);
+                }
+            });
+
+            // Event listeners
+            downloadBtn.addEventListener('click', downloadPdf);
+        });
+    </script>
+</body>
+</html>
